@@ -2,11 +2,11 @@
 
 import { motion } from "motion/react";
 import { BRAND } from "@/lib/brand";
-import { GithubIcon, LinkedinIcon } from "./icons";
+import { GithubIcon, LinkedinIcon, XIcon } from "./icons";
 
 export default function Footer() {
-  const { github, linkedin } = BRAND.creator;
-  const hasCredit = Boolean(github || linkedin);
+  const { github, linkedin, twitter } = BRAND.creator;
+  const hasCredit = Boolean(github || linkedin || twitter);
 
   return (
     <motion.footer
@@ -65,6 +65,17 @@ export default function Footer() {
                   className="text-hh-cream/60 transition-colors hover:text-hh-yellow"
                 >
                   <LinkedinIcon className="h-4 w-4" />
+                </a>
+              )}
+              {twitter && (
+                <a
+                  href={twitter}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="X (Twitter)"
+                  className="text-hh-cream/60 transition-colors hover:text-hh-yellow"
+                >
+                  <XIcon className="h-4 w-4" />
                 </a>
               )}
             </span>

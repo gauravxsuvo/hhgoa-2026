@@ -69,6 +69,14 @@ export function LinkedinIcon({ className }: { className?: string }) {
   );
 }
 
+export function XIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+      <path d="M18.24 2.75h3.3l-7.2 8.23 8.47 11.27h-6.63l-5.19-6.8-5.94 6.8H1.55l7.7-8.8L1.14 2.75h6.8l4.69 6.22 5.61-6.22Zm-1.16 17.52h1.83L7.03 4.63H5.06L17.08 20.27Z" />
+    </svg>
+  );
+}
+
 export function DragHintIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className}>

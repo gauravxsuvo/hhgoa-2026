@@ -10,8 +10,9 @@ export const BRAND = {
   applyUrl: "https://hacker-house-goa-2026.devfolio.co/",
   siteUrl: "https://hhgoa.com",
   creator: {
-    github: "https://github.com/gauravxsuvo",
+    github: "https://github.com/gauravxsuvo/hhgoa-2026.git",
     linkedin: "https://linkedin.com/in/gauravxsuvo",
+    twitter: "https://x.com/suvoisreal",
   },
   colors: {
     green: "#0B6839",

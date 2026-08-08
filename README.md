@@ -1,34 +1,69 @@
-# HH Goa 2026: Frame Generator
+<p align="center">
+  <img src="public/banner.png" alt="HH Goa 2026 Frame Generator banner" width="100%" />
+</p>
 
-Unofficial, fan-built shortlisting submission for [Hacker House Goa 2026](https://hhgoa.com). Upload a photo and get a branded frame back in seconds, with no login and one pass.
+# HH Goa 2026 Frame Generator
 
-- **PFP Frame**: a circular profile-picture frame, ready for X.
-- **Builder ID Card**: a badge with your photo, name, stack/role, and a generated builder title.
+A shortlisting submission for [Hacker House Goa 2026](https://hhgoa.com). Upload a photo and get a branded graphic back in a few seconds: either a circular profile frame ready for X, or a full Builder ID card with your name, stack, and a generated title. There is no login and no waiting around. Everything runs on your own device until you choose to share.
 
-Everything (photo positioning, zoom, rendering) happens client-side on an HTML canvas, so nothing leaves the browser until you tap Share. It handles portrait, landscape, and off-center photos via cover-fit plus drag/pinch/zoom, and converts iPhone HEIC photos automatically.
+This is an unofficial, fan-built tool. It is not affiliated with 247pm Studio or the official Hacker House Goa organizers.
+
+## What it does
+
+**PFP Frame.** Drop in any photo and it gets cover-fit into a circular frame with the event's branding around the edge, sized for an X profile picture. Drag to reposition, pinch or scroll to zoom.
+
+**Builder ID Card.** The same photo positioning, plus your name, your stack or role, and a builder title. The title can be typed in or generated at random from a pool of Goa-and-hacker-house-flavored options, and rerolled as many times as you like.
+
+Both formats export as a real PNG at full resolution, not a screenshot or a canvas preview. What is on screen is exactly what gets downloaded.
+
+## Why it looks the way it does
+
+The colors, fonts, tagline, and hashtag are pulled directly from the real hhgoa.com: the deep green and yellow palette, the pink accent, the Imbue and Victor Mono typefaces, and the goa sticker motif. The layout and artwork underneath are original, drawn with a hand-built canvas engine rather than a stock template, so the output is unmistakably tied to this event instead of looking like a generic hackathon badge generator.
+
+## Handling real photos
+
+Most people will not crop their photo before uploading it, so the tool does that work instead. Any aspect ratio, portrait or landscape, gets cover-fit into the frame with no gaps or letterboxing, and you can drag, pinch, scroll, or use the zoom slider to fine-tune the crop. iPhone photos in HEIC format are converted to a usable image automatically, in the browser, before anything is drawn.
+
+## Sharing
+
+Tapping Share to X tries a few things in order:
+
+1. On a phone, if the browser supports sharing a file directly, the generated image is handed straight to whatever app you pick, attached and ready to post.
+2. Otherwise, the image is uploaded to Vercel Blob storage and a pre-filled X post opens with a link back to a page built specifically for that image, complete with the Open Graph tags needed for the link to unfurl with the actual graphic instead of a blank card.
+3. If neither of those is available, the image downloads and a text-only compose window opens so it can be attached by hand.
 
 ## Stack
 
-- Next.js (App Router) + TypeScript + Tailwind
-- Canvas 2D for compositing (no image-editing dependency)
-- `heic2any` for HEIC to JPEG conversion in-browser
-- `@vercel/blob` for the optional link-share flow (stores the generated image so the X link preview shows the real graphic instead of a blank card)
+- Next.js (App Router) with TypeScript and Tailwind
+- Canvas 2D for all the compositing, no image-editing library involved
+- `heic2any` for HEIC conversion in the browser
+- `@vercel/blob` for the optional link-share flow
+- `motion` for the interface animation
 
-## Develop
+## Running it locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Share flow
+Then open `http://localhost:3000`.
 
-- If the browser supports the Web Share API with file attachments (most mobile browsers), the generated image is shared directly.
-- Otherwise the app uploads the PNG to Vercel Blob and opens a pre-filled X post linking to `/s/[slug]`, a page with proper `og:image`/`twitter:image` tags so the link unfurls with the actual graphic.
-- If Blob isn't configured (no `BLOB_READ_WRITE_TOKEN`), it falls back to downloading the image and opening a text-only X compose window.
+## Deploying
 
-## Deploy
+The project deploys to [Vercel](https://vercel.com/new) with no configuration. To turn on the full link-share experience, add **Storage → Blob** to the Vercel project, which injects the `BLOB_READ_WRITE_TOKEN` environment variable automatically. Without it, sharing still works, it just falls back to the download-and-attach-by-hand path described above. See `.env.example`.
 
-Deploy on [Vercel](https://vercel.com/new). To enable the link-share flow, add **Storage → Blob** to the project, which injects `BLOB_READ_WRITE_TOKEN` automatically. See `.env.example`.
+## Project layout
 
-Brand colors, fonts, dates, and the hashtag live in [`lib/brand.ts`](lib/brand.ts).
+```
+app/               routes, layout, the dynamic OG share page, the upload API
+components/        the studio UI, the canvas, icons
+lib/                brand constants, the canvas drawing engine, builder titles
+public/             static assets, including this banner
+```
+
+Brand colors, dates, and copy live in one place: `lib/brand.ts`. The actual drawing logic for both formats lives in `lib/canvasDraw.ts`.
+
+## Built by
+
+[GitHub](https://github.com/gauravxsuvo) &middot; [LinkedIn](https://linkedin.com/in/gauravxsuvo) &middot; [X](https://x.com/suvoisreal)
