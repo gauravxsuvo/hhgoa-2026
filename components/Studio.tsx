@@ -398,11 +398,10 @@ export default function Studio() {
           </div>
         </motion.div>
 
-        <div className="flex flex-col gap-5">
-          <motion.div layout transition={springy} className="glass-card p-5">
-            <p className="mb-3 font-mono text-xs uppercase tracking-widest text-hh-cream/50">
-              {meta.sub}
-            </p>
+        <motion.div layout transition={springy} className="glass-card flex flex-col p-5">
+          <p className="mb-3 font-mono text-xs uppercase tracking-widest text-hh-cream/50">
+            {meta.sub}
+          </p>
 
             <AnimatePresence mode="wait">
               {format === "card" ? (
@@ -482,40 +481,41 @@ export default function Studio() {
                 </motion.ul>
               )}
             </AnimatePresence>
-          </motion.div>
 
-          <div className="flex flex-col gap-3">
-            <motion.button
-              whileHover={{ y: -2 }}
-              whileTap={{ y: 1, scale: 0.99 }}
-              onClick={handleDownload}
-              disabled={!img}
-              className="pixel-btn flex items-center justify-center gap-2 bg-hh-pink text-hh-cream disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <DownloadIcon className="h-4 w-4" />
-              Download PNG
-            </motion.button>
-            <motion.button
-              whileHover={{ y: -2 }}
-              whileTap={{ y: 1, scale: 0.99 }}
-              onClick={handleShare}
-              disabled={!img || shareState === "preparing"}
-              className="pixel-btn flex items-center justify-center gap-2 bg-hh-yellow text-hh-green-darker disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {shareState === "preparing" ? (
-                "Preparing…"
-              ) : (
-                <>
-                  <ShareIcon className="h-4 w-4" />
-                  Share to X
-                </>
-              )}
-            </motion.button>
-            <p className="text-center font-mono text-xs text-hh-cream/40">
+            <div className="my-5 border-t border-dashed border-hh-cream/15" />
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <motion.button
+                whileHover={{ y: -2 }}
+                whileTap={{ y: 1, scale: 0.98 }}
+                onClick={handleDownload}
+                disabled={!img}
+                className="pixel-btn flex items-center justify-center gap-2 bg-hh-pink text-hh-cream disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <DownloadIcon className="h-4 w-4" />
+                Download
+              </motion.button>
+              <motion.button
+                whileHover={{ y: -2 }}
+                whileTap={{ y: 1, scale: 0.98 }}
+                onClick={handleShare}
+                disabled={!img || shareState === "preparing"}
+                className="pixel-btn flex items-center justify-center gap-2 bg-hh-yellow text-hh-green-darker disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {shareState === "preparing" ? (
+                  "Preparing…"
+                ) : (
+                  <>
+                    <ShareIcon className="h-4 w-4" />
+                    Share to X
+                  </>
+                )}
+              </motion.button>
+            </div>
+            <p className="mt-3 text-center font-mono text-xs text-hh-cream/40">
               Tagged {BRAND.hashtag} automatically
             </p>
-          </div>
-        </div>
+        </motion.div>
       </div>
 
       <AnimatePresence>
