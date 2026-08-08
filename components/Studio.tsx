@@ -198,12 +198,14 @@ export default function Studio() {
         : `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
       window.open(tweetUrl, "_blank", "noopener,noreferrer");
 
-      if (shareUrl) {
-        showToast("Opened a pre-filled post on X.");
-      } else {
-        await handleDownload();
-        showToast("Opened X. Attach the image we just downloaded for you.");
-      }
+      // X's compose window has no way to accept a pre-attached image from a
+      // link, only a real file drag/drop. The link (when we have one) still
+      // unfurls into a preview card on its own after X crawls it, but that
+      // can take a few seconds and isn't guaranteed to render live in the
+      // compose box. So we always hand over the actual file too, downloaded
+      // and ready to drag straight into the post for a guaranteed image.
+      await handleDownload();
+      showToast("Opened X and downloaded the image. Drag it into the post to attach it.");
       setShareState("shared");
     } catch {
       setShareState("error");
