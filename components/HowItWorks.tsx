@@ -6,7 +6,7 @@ const STEPS = [
   {
     n: "01",
     title: "Drop your photo",
-    body: "Any shape works — portrait, landscape, off-center. We cover-fit it, no pre-cropping needed.",
+    body: "Any shape works: portrait, landscape, off-center. We cover-fit it, so there's no pre-cropping needed.",
   },
   {
     n: "02",
@@ -16,13 +16,13 @@ const STEPS = [
   {
     n: "03",
     title: "Download or ship it",
-    body: "Grab the PNG, or share straight to X — tagged #FrameInGoa with a real image preview.",
+    body: "Grab the PNG, or share straight to X. It's tagged #FrameInGoa with a real image preview.",
   },
 ];
 
 export default function HowItWorks() {
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 pb-4 pt-2 sm:px-6 lg:px-8">
+    <section className="mx-auto w-full max-w-[1680px] px-4 pb-4 pt-2 sm:px-6 lg:px-10 xl:px-16">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
         {STEPS.map((s, i) => (
           <motion.div

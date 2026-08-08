@@ -14,7 +14,7 @@ import {
   type PhotoTransform,
 } from "@/lib/canvasDraw";
 import { BRAND, FORMAT_META, type ExportFormat } from "@/lib/brand";
-import { DiceIcon, DownloadIcon, DragHintIcon, ShareIcon } from "./icons";
+import { DiceIcon, DownloadIcon, DragHintIcon, ShareIcon, UploadIcon } from "./icons";
 
 type ShareState = "idle" | "preparing" | "shared" | "error";
 
@@ -134,7 +134,7 @@ export default function Studio() {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      showToast("Downloaded — check your files.");
+      showToast("Downloaded. Check your files.");
     } catch {
       setImgError("Couldn't export the image. Try again.");
     }
@@ -184,7 +184,7 @@ export default function Studio() {
         await handleDownload();
         const tweetUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
         window.open(tweetUrl, "_blank", "noopener,noreferrer");
-        showToast("Downloaded — attach it to the tweet that just opened.");
+        showToast("Downloaded. Attach it to the tweet that just opened.");
         setShareState("shared");
       }
     } catch {
@@ -209,7 +209,7 @@ export default function Studio() {
   const formats = Object.keys(FORMAT_META) as ExportFormat[];
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 pb-16 pt-2 sm:px-6 lg:px-8">
+    <section className="mx-auto w-full max-w-[1680px] px-4 pb-16 pt-2 sm:px-6 lg:px-10 xl:px-16">
       <div className="mb-8 flex justify-center">
         <div className="relative inline-flex rounded-full border-2 border-hh-yellow/40 bg-black/20 p-1">
           {formats.map((f) => (
@@ -233,8 +233,9 @@ export default function Studio() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:items-start">
-        <motion.div layout transition={springy} className="glass-card overflow-hidden p-4 sm:p-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(360px,520px)] lg:items-start">
+        <motion.div layout transition={springy} className="glass-card flex items-center justify-center overflow-hidden p-4 sm:p-5">
+          <div className="w-full">
           <div className="mb-3 flex items-center justify-between">
             <p className="font-mono text-xs uppercase tracking-widest text-hh-cream/50">Preview</p>
             <p className="font-mono text-xs uppercase tracking-widest text-hh-cream/50">
@@ -243,7 +244,7 @@ export default function Studio() {
           </div>
 
           <div
-            className="relative mx-auto w-full max-w-[520px]"
+            className="relative mx-auto w-full max-w-[680px]"
             onDragOver={(e) => {
               e.preventDefault();
               setDragOver(true);
@@ -274,20 +275,30 @@ export default function Studio() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`absolute inset-4 flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed text-center transition-colors ${
-                    dragOver
-                      ? "border-hh-yellow bg-hh-green-darker/70"
-                      : "border-hh-cream/30 bg-hh-green-darker/40 hover:border-hh-yellow/60"
-                  }`}
+                  className="group absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-xl text-center"
                 >
-                  <motion.span
+                  <div
+                    className={`absolute inset-0 rounded-xl transition-colors ${
+                      dragOver ? "bg-hh-green-darker/75" : "bg-hh-green-darker/55 group-hover:bg-hh-green-darker/65"
+                    }`}
+                    style={{
+                      backgroundImage:
+                        "radial-gradient(circle, rgba(5,20,10,0.72) 0%, rgba(5,20,10,0.35) 62%, rgba(5,20,10,0.12) 100%)",
+                    }}
+                  />
+                  <motion.div
                     animate={{ y: [0, -6, 0] }}
                     transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-                    className="font-display text-2xl text-hh-yellow sm:text-3xl"
+                    className={`relative flex h-14 w-14 items-center justify-center rounded-full border-2 transition-colors ${
+                      dragOver ? "border-hh-yellow bg-hh-yellow/20" : "border-hh-cream/50"
+                    }`}
                   >
+                    <UploadIcon className="h-6 w-6 text-hh-yellow" />
+                  </motion.div>
+                  <span className="relative font-display text-2xl text-hh-cream sm:text-3xl">
                     Drop a photo
-                  </motion.span>
-                  <span className="font-mono text-xs text-hh-cream/70 sm:text-sm">
+                  </span>
+                  <span className="relative font-mono text-xs text-hh-cream/70 sm:text-sm">
                     or tap to choose · JPG, PNG, HEIC
                   </span>
                 </motion.button>
@@ -384,6 +395,7 @@ export default function Studio() {
               {imgError}
             </p>
           )}
+          </div>
         </motion.div>
 
         <div className="flex flex-col gap-5">
@@ -458,7 +470,7 @@ export default function Studio() {
                   className="flex flex-col gap-3 font-mono text-sm text-hh-cream/70"
                 >
                   {[
-                    "Cover-fit crop — any photo fills the ring, no pre-cropping.",
+                    "Cover-fit crop, so any photo fills the ring with no pre-cropping.",
                     "Drag to reposition, pinch or scroll to zoom in tighter.",
                     "Branding sits inside the circle-safe zone, so it survives X's avatar crop.",
                   ].map((t) => (

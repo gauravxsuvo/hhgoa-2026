@@ -9,6 +9,10 @@ export const BRAND = {
   handle: "@247pmstudio",
   applyUrl: "https://hacker-house-goa-2026.devfolio.co/",
   siteUrl: "https://hhgoa.com",
+  creator: {
+    github: "",
+    linkedin: "",
+  },
   colors: {
     green: "#0B6839",
     greenDark: "#073F22",
