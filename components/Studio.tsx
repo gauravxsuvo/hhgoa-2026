@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import StudioCanvas from "./StudioCanvas";
 import { fileToImage } from "@/lib/imageLoad";
 import { randomBuilderTitle } from "@/lib/builderTitles";
@@ -13,6 +14,7 @@ import {
   type PhotoTransform,
 } from "@/lib/canvasDraw";
 import { BRAND, FORMAT_META, type ExportFormat } from "@/lib/brand";
+import { DiceIcon, DownloadIcon, DragHintIcon, ShareIcon } from "./icons";
 
 type ShareState = "idle" | "preparing" | "shared" | "error";
 
@@ -24,6 +26,8 @@ function buildCaption(format: ExportFormat, fields: CardFields) {
   const title = fields.title || "Certified Builder";
   return `${who} is heading to Hacker House Goa 2026 as ${title}. ${BRAND.hashtag}`;
 }
+
+const springy = { type: "spring" as const, stiffness: 420, damping: 32 };
 
 export default function Studio() {
   const [format, setFormat] = useState<ExportFormat>("pfp");
@@ -38,11 +42,13 @@ export default function Studio() {
     title: randomBuilderTitle(),
   });
   const [shareState, setShareState] = useState<ShareState>("idle");
-  const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [hasInteracted, setHasInteracted] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,6 +67,12 @@ export default function Studio() {
     };
   }, []);
 
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 3200);
+  }, []);
+
   const handleFile = useCallback(async (file: File) => {
     setImgError(null);
     setImgLoading(true);
@@ -68,6 +80,7 @@ export default function Studio() {
       const image = await fileToImage(file);
       setImg(image);
       setTransform(initialTransform());
+      setHasInteracted(false);
     } catch (e) {
       setImgError(e instanceof Error ? e.message : "Could not read that photo.");
     } finally {
@@ -84,6 +97,7 @@ export default function Studio() {
     (value: number) => {
       if (!img) return;
       const box = getCropBox(format);
+      setHasInteracted(true);
       setTransform((t) =>
         clampTransform({ ...t, scale: value }, img.naturalWidth, img.naturalHeight, box)
       );
@@ -120,15 +134,15 @@ export default function Studio() {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast("Downloaded — check your files.");
     } catch {
       setImgError("Couldn't export the image. Try again.");
     }
-  }, [exportBlob, format]);
+  }, [exportBlob, format, showToast]);
 
   const handleShare = useCallback(async () => {
     if (!img) return;
     setShareState("preparing");
-    setShareMsg(null);
     const text = buildCaption(format, fields);
 
     try {
@@ -144,6 +158,7 @@ export default function Studio() {
         try {
           await nav.share({ files: [file], text, title: BRAND.eventName });
           setShareState("shared");
+          showToast("Shared. See you in Goa.");
           return;
         } catch (err) {
           if (err instanceof Error && err.name === "AbortError") {
@@ -169,14 +184,14 @@ export default function Studio() {
         await handleDownload();
         const tweetUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
         window.open(tweetUrl, "_blank", "noopener,noreferrer");
-        setShareMsg("We downloaded your image — attach it to the tweet that just opened.");
+        showToast("Downloaded — attach it to the tweet that just opened.");
         setShareState("shared");
       }
     } catch {
       setShareState("error");
-      setShareMsg("Something went wrong preparing your share. Try downloading instead.");
+      showToast("Something went wrong. Try downloading instead.");
     }
-  }, [img, format, fields, exportBlob, handleDownload]);
+  }, [img, format, fields, exportBlob, handleDownload, showToast]);
 
   const onDrop = useCallback(
     (e: React.DragEvent) => {
@@ -188,45 +203,47 @@ export default function Studio() {
     [handleFile]
   );
 
+  const onCanvasFirstInteract = useCallback(() => setHasInteracted(true), []);
+
   const meta = FORMAT_META[format];
+  const formats = Object.keys(FORMAT_META) as ExportFormat[];
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
-      <header className="flex flex-col items-center gap-2 pb-8 text-center sm:pb-10">
-        <p className="font-mono text-xs font-semibold tracking-[0.3em] text-hh-yellow/80">
-          {BRAND.location} · {BRAND.dates}
-        </p>
-        <h1 className="font-display text-4xl font-semibold text-hh-cream sm:text-5xl md:text-6xl">
-          Build your <span className="text-hh-yellow">#FrameInGoa</span>
-        </h1>
-        <p className="max-w-xl font-mono text-sm text-hh-cream/70 sm:text-base">
-          Upload a photo. Get a Hacker House Goa 2026 profile frame or Builder ID card in seconds.
-          Download it, or share it straight to X.
-        </p>
-      </header>
-
-      <div className="mb-6 flex justify-center">
-        <div className="inline-flex rounded-full border-2 border-hh-yellow/40 bg-black/20 p-1">
-          {(Object.keys(FORMAT_META) as ExportFormat[]).map((f) => (
+    <section className="mx-auto w-full max-w-6xl px-4 pb-16 pt-2 sm:px-6 lg:px-8">
+      <div className="mb-8 flex justify-center">
+        <div className="relative inline-flex rounded-full border-2 border-hh-yellow/40 bg-black/20 p-1">
+          {formats.map((f) => (
             <button
               key={f}
               onClick={() => onFormatChange(f)}
-              className={`rounded-full px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest transition sm:px-6 sm:text-sm ${
-                format === f
-                  ? "bg-hh-yellow text-hh-green-darker"
-                  : "text-hh-cream/70 hover:text-hh-cream"
-              }`}
+              className="relative z-10 rounded-full px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest transition-colors sm:px-6 sm:text-sm"
             >
-              {FORMAT_META[f].label}
+              {format === f && (
+                <motion.span
+                  layoutId="tab-pill"
+                  transition={springy}
+                  className="absolute inset-0 -z-10 rounded-full bg-hh-yellow"
+                />
+              )}
+              <span className={format === f ? "text-hh-green-darker" : "text-hh-cream/70"}>
+                {FORMAT_META[f].label}
+              </span>
             </button>
           ))}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-start">
-        <div className="flex flex-col items-center gap-4">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:items-start">
+        <motion.div layout transition={springy} className="glass-card overflow-hidden p-4 sm:p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <p className="font-mono text-xs uppercase tracking-widest text-hh-cream/50">Preview</p>
+            <p className="font-mono text-xs uppercase tracking-widest text-hh-cream/50">
+              {meta.w}×{meta.h}
+            </p>
+          </div>
+
           <div
-            className="relative w-full max-w-[520px]"
+            className="relative mx-auto w-full max-w-[520px]"
             onDragOver={(e) => {
               e.preventDefault();
               setDragOver(true);
@@ -234,69 +251,121 @@ export default function Studio() {
             onDragLeave={() => setDragOver(false)}
             onDrop={onDrop}
           >
-            <StudioCanvas
-              format={format}
-              img={img}
-              transform={transform}
-              fields={fields}
-              onTransformChange={setTransform}
-              fontsReady={fontsReady}
-              canvasRef={canvasRef}
-            />
-            {!img && (
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className={`absolute inset-4 flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed text-center transition ${
-                  dragOver
-                    ? "border-hh-yellow bg-hh-green-darker/70"
-                    : "border-hh-cream/30 bg-hh-green-darker/40 hover:border-hh-yellow/60"
-                }`}
-              >
-                <span className="font-display text-2xl text-hh-yellow sm:text-3xl">
-                  Drop a photo
-                </span>
-                <span className="font-mono text-xs text-hh-cream/70 sm:text-sm">
-                  or tap to choose · JPG, PNG, HEIC
-                </span>
-              </button>
-            )}
-            {imgLoading && (
-              <div className="absolute inset-4 flex items-center justify-center rounded-xl bg-hh-green-darker/80">
-                <span className="font-mono text-sm text-hh-yellow">Reading photo…</span>
-              </div>
-            )}
+            <div
+              onPointerDownCapture={onCanvasFirstInteract}
+              onWheelCapture={onCanvasFirstInteract}
+            >
+              <StudioCanvas
+                format={format}
+                img={img}
+                transform={transform}
+                fields={fields}
+                onTransformChange={setTransform}
+                fontsReady={fontsReady}
+                canvasRef={canvasRef}
+              />
+            </div>
+
+            <AnimatePresence>
+              {!img && (
+                <motion.button
+                  key="dropzone"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onClick={() => fileInputRef.current?.click()}
+                  className={`absolute inset-4 flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed text-center transition-colors ${
+                    dragOver
+                      ? "border-hh-yellow bg-hh-green-darker/70"
+                      : "border-hh-cream/30 bg-hh-green-darker/40 hover:border-hh-yellow/60"
+                  }`}
+                >
+                  <motion.span
+                    animate={{ y: [0, -6, 0] }}
+                    transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                    className="font-display text-2xl text-hh-yellow sm:text-3xl"
+                  >
+                    Drop a photo
+                  </motion.span>
+                  <span className="font-mono text-xs text-hh-cream/70 sm:text-sm">
+                    or tap to choose · JPG, PNG, HEIC
+                  </span>
+                </motion.button>
+              )}
+
+              {imgLoading && (
+                <motion.div
+                  key="loading"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="absolute inset-4 flex items-center justify-center rounded-xl bg-hh-green-darker/80"
+                >
+                  <span className="font-mono text-sm text-hh-yellow">Reading photo…</span>
+                </motion.div>
+              )}
+
+              {img && !hasInteracted && (
+                <motion.div
+                  key="drag-hint"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ delay: 0.4 }}
+                  className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                >
+                  <motion.div
+                    animate={{ scale: [1, 1.12, 1], opacity: [0.85, 1, 0.85] }}
+                    transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+                    className="flex h-14 w-14 items-center justify-center rounded-full bg-black/40 text-hh-cream backdrop-blur-sm"
+                  >
+                    <DragHintIcon className="h-7 w-7" />
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
-          {img && (
-            <div className="w-full max-w-[520px] space-y-3 rounded-xl border border-hh-cream/15 bg-black/15 p-4">
-              <div className="flex items-center justify-between font-mono text-xs uppercase tracking-widest text-hh-cream/60">
-                <span>Drag photo to reposition</span>
-                <button onClick={resetPosition} className="text-hh-yellow hover:underline">
-                  Reset
-                </button>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="font-mono text-xs text-hh-cream/60">−</span>
-                <input
-                  type="range"
-                  min={1}
-                  max={MAX_ZOOM}
-                  step={0.01}
-                  value={transform.scale}
-                  onChange={(e) => onZoomSlider(parseFloat(e.target.value))}
-                  className="flex-1"
-                  aria-label="Zoom"
-                />
-                <span className="font-mono text-xs text-hh-cream/60">+</span>
-              </div>
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className="font-mono text-xs text-hh-cream/60 underline hover:text-hh-yellow"
+          <AnimatePresence>
+            {img && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.25 }}
+                className="overflow-hidden"
               >
-                Use a different photo
-              </button>
-            </div>
-          )}
+                <div className="mt-4 space-y-3 border-t border-hh-cream/10 pt-4">
+                  <div className="flex items-center justify-between font-mono text-xs uppercase tracking-widest text-hh-cream/60">
+                    <span>Drag photo to reposition</span>
+                    <button onClick={resetPosition} className="text-hh-yellow hover:underline">
+                      Reset
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-xs text-hh-cream/60">−</span>
+                    <input
+                      type="range"
+                      min={1}
+                      max={MAX_ZOOM}
+                      step={0.01}
+                      value={transform.scale}
+                      onChange={(e) => onZoomSlider(parseFloat(e.target.value))}
+                      className="flex-1"
+                      aria-label="Zoom"
+                    />
+                    <span className="font-mono text-xs text-hh-cream/60">+</span>
+                  </div>
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    className="font-mono text-xs text-hh-cream/60 underline hover:text-hh-yellow"
+                  >
+                    Use a different photo
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <input
             ref={fileInputRef}
@@ -311,99 +380,144 @@ export default function Studio() {
           />
 
           {imgError && (
-            <p className="font-mono text-sm text-hh-pink" role="alert">
+            <p className="mt-3 font-mono text-sm text-hh-pink" role="alert">
               {imgError}
             </p>
           )}
-        </div>
+        </motion.div>
 
         <div className="flex flex-col gap-5">
-          <div className="rounded-2xl border border-hh-cream/15 bg-black/15 p-5">
-            <p className="mb-1 font-mono text-xs uppercase tracking-widest text-hh-cream/50">
-              {meta.sub} · {meta.w}×{meta.h}
+          <motion.div layout transition={springy} className="glass-card p-5">
+            <p className="mb-3 font-mono text-xs uppercase tracking-widest text-hh-cream/50">
+              {meta.sub}
             </p>
 
-            {format === "card" && (
-              <div className="mt-3 flex flex-col gap-4">
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-mono text-xs uppercase tracking-widest text-hh-cream/60">
-                    Name
-                  </span>
-                  <input
-                    value={fields.name}
-                    onChange={(e) => setFields((f) => ({ ...f, name: e.target.value }))}
-                    maxLength={40}
-                    placeholder="Ada Lovelace"
-                    className="rounded-lg border border-hh-cream/20 bg-hh-green-darker/60 px-3 py-2 font-display text-lg text-hh-cream outline-none placeholder:text-hh-cream/30 focus:border-hh-yellow"
-                  />
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-mono text-xs uppercase tracking-widest text-hh-cream/60">
-                    Stack / role
-                  </span>
-                  <input
-                    value={fields.role}
-                    onChange={(e) => setFields((f) => ({ ...f, role: e.target.value }))}
-                    maxLength={30}
-                    placeholder="Full-stack · Rust & React"
-                    className="rounded-lg border border-hh-cream/20 bg-hh-green-darker/60 px-3 py-2 font-mono text-sm text-hh-cream outline-none placeholder:text-hh-cream/30 focus:border-hh-yellow"
-                  />
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-mono text-xs uppercase tracking-widest text-hh-cream/60">
-                    Builder title
-                  </span>
-                  <div className="flex gap-2">
+            <AnimatePresence mode="wait">
+              {format === "card" ? (
+                <motion.div
+                  key="card-form"
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -12 }}
+                  transition={{ duration: 0.22 }}
+                  className="flex flex-col gap-4"
+                >
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-mono text-xs uppercase tracking-widest text-hh-cream/60">
+                      Name
+                    </span>
                     <input
-                      value={fields.title}
-                      onChange={(e) => setFields((f) => ({ ...f, title: e.target.value }))}
+                      value={fields.name}
+                      onChange={(e) => setFields((f) => ({ ...f, name: e.target.value }))}
                       maxLength={40}
-                      className="flex-1 rounded-lg border border-hh-cream/20 bg-hh-green-darker/60 px-3 py-2 font-mono text-sm text-hh-cream outline-none placeholder:text-hh-cream/30 focus:border-hh-yellow"
+                      placeholder="Ada Lovelace"
+                      className="rounded-lg border border-hh-cream/20 bg-hh-green-darker/60 px-3 py-2 font-display text-lg text-hh-cream outline-none transition-colors placeholder:text-hh-cream/30 focus:border-hh-yellow"
                     />
-                    <button
-                      onClick={rerollTitle}
-                      title="Generate a new title"
-                      className="rounded-lg border border-hh-yellow/50 px-3 font-mono text-sm text-hh-yellow hover:bg-hh-yellow/10"
-                    >
-                      ⟳
-                    </button>
-                  </div>
-                </label>
-              </div>
-            )}
-
-            {format === "pfp" && (
-              <p className="mt-2 font-mono text-sm text-hh-cream/60">
-                Position your photo, then download — it&rsquo;s ready to set as your X profile
-                picture.
-              </p>
-            )}
-          </div>
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-mono text-xs uppercase tracking-widest text-hh-cream/60">
+                      Stack / role
+                    </span>
+                    <input
+                      value={fields.role}
+                      onChange={(e) => setFields((f) => ({ ...f, role: e.target.value }))}
+                      maxLength={30}
+                      placeholder="Full-stack · Rust & React"
+                      className="rounded-lg border border-hh-cream/20 bg-hh-green-darker/60 px-3 py-2 font-mono text-sm text-hh-cream outline-none transition-colors placeholder:text-hh-cream/30 focus:border-hh-yellow"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-mono text-xs uppercase tracking-widest text-hh-cream/60">
+                      Builder title
+                    </span>
+                    <div className="flex gap-2">
+                      <input
+                        value={fields.title}
+                        onChange={(e) => setFields((f) => ({ ...f, title: e.target.value }))}
+                        maxLength={40}
+                        className="flex-1 rounded-lg border border-hh-cream/20 bg-hh-green-darker/60 px-3 py-2 font-mono text-sm text-hh-cream outline-none transition-colors placeholder:text-hh-cream/30 focus:border-hh-yellow"
+                      />
+                      <motion.button
+                        whileTap={{ scale: 0.9, rotate: 90 }}
+                        onClick={rerollTitle}
+                        title="Generate a new title"
+                        className="flex items-center justify-center rounded-lg border border-hh-yellow/50 px-3 text-hh-yellow hover:bg-hh-yellow/10"
+                      >
+                        <DiceIcon className="h-4 w-4" />
+                      </motion.button>
+                    </div>
+                  </label>
+                </motion.div>
+              ) : (
+                <motion.ul
+                  key="pfp-tips"
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -12 }}
+                  transition={{ duration: 0.22 }}
+                  className="flex flex-col gap-3 font-mono text-sm text-hh-cream/70"
+                >
+                  {[
+                    "Cover-fit crop — any photo fills the ring, no pre-cropping.",
+                    "Drag to reposition, pinch or scroll to zoom in tighter.",
+                    "Branding sits inside the circle-safe zone, so it survives X's avatar crop.",
+                  ].map((t) => (
+                    <li key={t} className="flex gap-2.5">
+                      <span className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-hh-yellow" />
+                      {t}
+                    </li>
+                  ))}
+                </motion.ul>
+              )}
+            </AnimatePresence>
+          </motion.div>
 
           <div className="flex flex-col gap-3">
-            <button
+            <motion.button
+              whileHover={{ y: -2 }}
+              whileTap={{ y: 1, scale: 0.99 }}
               onClick={handleDownload}
               disabled={!img}
-              className="pixel-btn bg-hh-pink text-hh-cream disabled:cursor-not-allowed disabled:opacity-40"
+              className="pixel-btn flex items-center justify-center gap-2 bg-hh-pink text-hh-cream disabled:cursor-not-allowed disabled:opacity-40"
             >
+              <DownloadIcon className="h-4 w-4" />
               Download PNG
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileHover={{ y: -2 }}
+              whileTap={{ y: 1, scale: 0.99 }}
               onClick={handleShare}
               disabled={!img || shareState === "preparing"}
-              className="pixel-btn bg-hh-yellow text-hh-green-darker disabled:cursor-not-allowed disabled:opacity-40"
+              className="pixel-btn flex items-center justify-center gap-2 bg-hh-yellow text-hh-green-darker disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {shareState === "preparing" ? "Preparing…" : `Share to X`}
-            </button>
-            {shareMsg && (
-              <p className="text-center font-mono text-xs text-hh-cream/60">{shareMsg}</p>
-            )}
+              {shareState === "preparing" ? (
+                "Preparing…"
+              ) : (
+                <>
+                  <ShareIcon className="h-4 w-4" />
+                  Share to X
+                </>
+              )}
+            </motion.button>
             <p className="text-center font-mono text-xs text-hh-cream/40">
               Tagged {BRAND.hashtag} automatically
             </p>
           </div>
         </div>
       </div>
-    </div>
+
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, x: "-50%" }}
+            animate={{ opacity: 1, y: 0, x: "-50%" }}
+            exit={{ opacity: 0, y: 12, x: "-50%" }}
+            className="fixed bottom-6 left-1/2 z-30 rounded-full border border-hh-yellow/40 bg-hh-green-darker px-5 py-2.5 font-mono text-sm text-hh-cream shadow-2xl shadow-black/40"
+          >
+            {toast}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
   );
 }
