@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   clampTransform,
   drawScene,
@@ -20,6 +20,18 @@ interface Props {
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
 }
 
+function svgCursor(svg: string): string {
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 18 18`;
+}
+
+const GRAB_CURSOR = `${svgCursor(
+  `<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'><circle cx='18' cy='18' r='15' fill='rgba(5,41,24,0.55)' stroke='#FEE101' stroke-width='2'/><g stroke='#FEE101' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' fill='none'><path d='M18 9v18M9 18h18'/><path d='M18 9l-3.2 3.2M18 9l3.2 3.2M18 27l-3.2-3.2M18 27l3.2-3.2M9 18l3.2-3.2M9 18l3.2 3.2M27 18l-3.2-3.2M27 18l-3.2 3.2'/></g></svg>`
+)}, grab`;
+
+const GRABBING_CURSOR = `${svgCursor(
+  `<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'><circle cx='18' cy='18' r='15' fill='#FEE101' stroke='#052918' stroke-width='2'/><g stroke='#052918' stroke-width='2.2' stroke-linecap='round' fill='none'><path d='M18 12v12M12 18h12'/></g></svg>`
+)}, grabbing`;
+
 export default function StudioCanvas({
   format,
   img,
@@ -34,6 +46,7 @@ export default function StudioCanvas({
     startTransform: PhotoTransform;
     startDist?: number;
   } | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   const { w, h } = FORMAT_META[format];
 
@@ -78,6 +91,7 @@ export default function StudioCanvas({
         dragState.current.startDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         dragState.current.startTransform = transform;
       }
+      setIsDragging(true);
     },
     [img, transform, toCanvasPoint, canvasRef]
   );
@@ -123,12 +137,27 @@ export default function StudioCanvas({
     dragState.current?.pointers.delete(e.pointerId);
     if (dragState.current && dragState.current.pointers.size === 0) {
       dragState.current = null;
+      setIsDragging(false);
     }
   }, []);
 
-  const handleWheel = useCallback(
-    (e: React.WheelEvent<HTMLCanvasElement>) => {
+  // Latest values for the native wheel listener below, so it doesn't need to be
+  // torn down and rebuilt on every transform change just to avoid a stale closure.
+  const latest = useRef({ img, transform, format, onTransformChange });
+  useEffect(() => {
+    latest.current = { img, transform, format, onTransformChange };
+  });
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const onWheel = (e: WheelEvent) => {
+      const { img, transform, format, onTransformChange } = latest.current;
       if (!img) return;
+      // React's onWheel is registered passively, so preventDefault there is a
+      // silent no-op and the page scrolls underneath the zoom. A native
+      // listener with passive:false is the only way to actually stop it.
       e.preventDefault();
       const box = getCropBox(format);
       const delta = -e.deltaY * 0.0015;
@@ -139,9 +168,11 @@ export default function StudioCanvas({
         box
       );
       onTransformChange(next);
-    },
-    [img, transform, onTransformChange, format]
-  );
+    };
+
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", onWheel);
+  }, [canvasRef]);
 
   return (
     <canvas
@@ -153,11 +184,11 @@ export default function StudioCanvas({
       onPointerUp={endPointer}
       onPointerCancel={endPointer}
       onPointerLeave={endPointer}
-      onWheel={handleWheel}
-      className={`w-full h-auto rounded-2xl shadow-2xl shadow-black/40 touch-none select-none ${
-        img ? "cursor-grab active:cursor-grabbing" : ""
-      }`}
-      style={{ aspectRatio: `${w} / ${h}` }}
+      className="h-auto w-full touch-none select-none rounded-2xl shadow-2xl shadow-black/40"
+      style={{
+        aspectRatio: `${w} / ${h}`,
+        cursor: img ? (isDragging ? GRABBING_CURSOR : GRAB_CURSOR) : "default",
+      }}
       aria-label="Live preview, drag to reposition your photo"
     />
   );

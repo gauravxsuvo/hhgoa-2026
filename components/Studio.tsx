@@ -145,48 +145,66 @@ export default function Studio() {
     setShareState("preparing");
     const text = buildCaption(format, fields);
 
+    // Only trust the OS share sheet on touch devices, where it usually goes
+    // straight into the X app with the image attached. On desktop it tends to
+    // land on some generic picker instead of X, which isn't what "Share to X"
+    // promises, so there we go straight to X's own compose window.
+    const isTouchDevice =
+      typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+
     try {
       const blob = await exportBlob();
-      const file = new File([blob], `hhgoa-2026-${format}.png`, { type: "image/png" });
 
-      const nav = navigator as Navigator & {
-        canShare?: (data?: ShareData) => boolean;
-        share?: (data: ShareData) => Promise<void>;
-      };
+      if (isTouchDevice) {
+        const file = new File([blob], `hhgoa-2026-${format}.png`, { type: "image/png" });
+        const nav = navigator as Navigator & {
+          canShare?: (data?: ShareData) => boolean;
+          share?: (data: ShareData) => Promise<void>;
+        };
 
-      if (nav.canShare && nav.canShare({ files: [file] }) && nav.share) {
-        try {
-          await nav.share({ files: [file], text, title: BRAND.eventName });
-          setShareState("shared");
-          showToast("Shared. See you in Goa.");
-          return;
-        } catch (err) {
-          if (err instanceof Error && err.name === "AbortError") {
-            setShareState("idle");
+        if (nav.canShare?.({ files: [file] }) && nav.share) {
+          try {
+            await nav.share({ files: [file], text, title: BRAND.eventName });
+            setShareState("shared");
+            showToast("Shared. See you in Goa.");
             return;
+          } catch (err) {
+            if (err instanceof Error && err.name === "AbortError") {
+              setShareState("idle");
+              return;
+            }
+            // Share sheet failed for some other reason: fall through to the
+            // guaranteed X compose window below.
           }
         }
       }
 
+      let shareUrl: string | undefined;
       try {
         const form = new FormData();
         form.append("image", blob, "frame.png");
         form.append("format", format);
         const res = await fetch("/api/share", { method: "POST", body: form });
-        if (!res.ok) throw new Error("upload-failed");
-        const data: { url: string } = await res.json();
-        const tweetUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
-          text
-        )}&url=${encodeURIComponent(data.url)}`;
-        window.open(tweetUrl, "_blank", "noopener,noreferrer");
-        setShareState("shared");
+        if (res.ok) {
+          const data: { url: string } = await res.json();
+          shareUrl = data.url;
+        }
       } catch {
-        await handleDownload();
-        const tweetUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
-        window.open(tweetUrl, "_blank", "noopener,noreferrer");
-        showToast("Downloaded. Attach it to the tweet that just opened.");
-        setShareState("shared");
+        // No shareable link. We still open X below with just the caption.
       }
+
+      const tweetUrl = shareUrl
+        ? `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`
+        : `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+      window.open(tweetUrl, "_blank", "noopener,noreferrer");
+
+      if (shareUrl) {
+        showToast("Opened a pre-filled post on X.");
+      } else {
+        await handleDownload();
+        showToast("Opened X. Attach the image we just downloaded for you.");
+      }
+      setShareState("shared");
     } catch {
       setShareState("error");
       showToast("Something went wrong. Try downloading instead.");
