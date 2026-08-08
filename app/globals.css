@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+:root {
+  --hh-green: #0b6839;
+  --hh-green-dark: #073f22;
+  --hh-green-darker: #052918;
+  --hh-yellow: #fee101;
+  --hh-yellow-soft: #f9dc01;
+  --hh-pink: #ff0080;
+  --hh-cream: #fbf1d9;
+}
+
+@theme inline {
+  --color-hh-green: var(--hh-green);
+  --color-hh-green-dark: var(--hh-green-dark);
+  --color-hh-green-darker: var(--hh-green-darker);
+  --color-hh-yellow: var(--hh-yellow);
+  --color-hh-yellow-soft: var(--hh-yellow-soft);
+  --color-hh-pink: var(--hh-pink);
+  --color-hh-cream: var(--hh-cream);
+  --font-display: var(--font-imbue);
+  --font-mono: var(--font-victor-mono);
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(254, 225, 1, 0.14), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(255, 0, 128, 0.12), transparent 55%),
+    linear-gradient(180deg, var(--hh-green) 0%, var(--hh-green-dark) 55%, var(--hh-green-darker) 100%);
+  min-height: 100dvh;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(251, 241, 217, 0.25);
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--hh-yellow);
+  border: 3px solid var(--hh-green-darker);
+  cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--hh-yellow);
+  border: 3px solid var(--hh-green-darker);
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--hh-pink);
+  color: var(--hh-cream);
+}
+
+.pixel-btn {
+  font-family: var(--font-victor-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.95rem;
+  padding: 0.9rem 1.5rem;
+  border-radius: 6px;
+  border: 3px solid var(--hh-green-darker);
+  box-shadow: 5px 5px 0 var(--hh-green-darker);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.pixel-btn:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 var(--hh-green-darker);
+}
+.pixel-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 3px 3px 0 var(--hh-green-darker);
+}
+
